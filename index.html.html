@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Closers Dashboard (CEO Mode)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gradient-to-br from-[#020617] via-[#020617] to-[#0b1120] text-white min-h-screen p-6">
+
+  <h1 class="text-3xl font-bold mb-6 tracking-wide">Closers Dashboard — CEO Mode</h1>
+
+  <!-- CONTROLES -->
+  <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6 bg-[#0f172a]/80 p-4 rounded-2xl border border-blue-900">
+    <div><label class="text-xs">Llamadas/día</label><input id="callsDay" type="number" value="65" class="w-full text-black rounded p-1"/></div>
+    <div><label class="text-xs">Días/semana</label><input id="daysWeek" type="number" value="6" class="w-full text-black rounded p-1"/></div>
+    <div><label class="text-xs">Semanas/mes</label><input id="weeksMonth" type="number" value="4" class="w-full text-black rounded p-1"/></div>
+    <div><label class="text-xs">% Contacto</label><input id="contactRate" type="number" value="50" class="w-full text-black rounded p-1"/></div>
+    <div><label class="text-xs">% Cierre Arriendo</label><input id="closeRent" type="number" value="15" class="w-full text-black rounded p-1"/></div>
+    <div><label class="text-xs">% Cierre Venta</label><input id="closeSale" type="number" value="10" class="w-full text-black rounded p-1"/></div>
+    <div><label class="text-xs">Comisión Arriendo</label><input id="rentValue" type="number" value="165000" class="w-full text-black rounded p-1"/></div>
+    <div><label class="text-xs">Comisión Venta</label><input id="saleValue" type="number" value="400000" class="w-full text-black rounded p-1"/></div>
+  </div>
+
+  <!-- SELECTOR VISTA -->
+  <div class="mb-6">
+    <label class="mr-2">Vista:</label>
+    <select id="viewMode" class="text-black p-2 rounded">
+      <option value="month">Mensual</option>
+      <option value="quarter">Trimestral</option>
+      <option value="semester">Semestral</option>
+    </select>
+  </div>
+
+  <!-- KPIs -->
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+    <div class="bg-[#0f172a]/80 p-4 rounded-2xl border border-blue-900">
+      <p class="text-sm text-gray-400">Llamadas / mes</p>
+      <h2 id="calls" class="text-2xl font-bold"></h2>
+    </div>
+    <div class="bg-[#0f172a]/80 p-4 rounded-2xl border border-blue-900">
+      <p class="text-sm text-gray-400">Contactados</p>
+      <h2 id="contacts" class="text-2xl font-bold"></h2>
+    </div>
+    <div class="bg-[#0f172a]/80 p-4 rounded-2xl border border-blue-900">
+      <p class="text-sm text-gray-400">Ingresos Totales</p>
+      <h2 id="total" class="text-2xl font-bold"></h2>
+    </div>
+  </div>
+
+  <!-- RESULTADOS -->
+  <div id="results" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+
+  <script>
+    function calcular() {
+      const callsDay = +document.getElementById("callsDay").value;
+      const daysWeek = +document.getElementById("daysWeek").value;
+      const weeksMonth = +document.getElementById("weeksMonth").value;
+      const contactRate = +document.getElementById("contactRate").value / 100;
+      const closeRent = +document.getElementById("closeRent").value / 100;
+      const closeSale = +document.getElementById("closeSale").value / 100;
+      const rentValue = +document.getElementById("rentValue").value;
+      const saleValue = +document.getElementById("saleValue").value;
+      const view = document.getElementById("viewMode").value;
+
+      const callsMonth = callsDay * daysWeek * weeksMonth;
+      const contacts = Math.round(callsMonth * contactRate);
+
+      document.getElementById("calls").innerText = callsMonth;
+      document.getElementById("contacts").innerText = contacts;
+
+      let periods = [];
+      if (view === "month") {
+        for (let i = 1; i <= 12; i++) periods.push({ label: `Mes ${i}`, factor: 1, index: i });
+      } else if (view === "quarter") {
+        for (let i = 1; i <= 4; i++) periods.push({ label: `Q${i}`, factor: 3, index: i });
+      } else {
+        for (let i = 1; i <= 2; i++) periods.push({ label: `Semestre ${i}`, factor: 6, index: i });
+      }
+
+      const container = document.getElementById("results");
+      container.innerHTML = "";
+
+      let totalGlobal = 0;
+
+      periods.forEach(p => {
+        let rentDeals = Math.round(contacts * 0.7 * closeRent * p.factor);
+        let saleDeals = 0;
+
+        if (p.index >= 2) {
+          saleDeals = Math.round(contacts * 0.3 * closeSale * p.factor * (p.index / periods.length));
+        }
+
+        const rentRevenue = rentDeals * rentValue;
+        const saleRevenue = saleDeals * saleValue;
+        const total = rentRevenue + saleRevenue;
+
+        totalGlobal += total;
+
+        const div = document.createElement("div");
+        div.className = "bg-[#020617]/80 p-4 rounded-2xl border border-blue-900";
+
+        div.innerHTML = `
+          <h3 class="text-lg font-semibold mb-2">${p.label}</h3>
+          <p class="text-sm">Arriendos: ${rentDeals}</p>
+          <p class="text-sm">Ventas: ${saleDeals}</p>
+          <p class="mt-2 text-xs text-gray-400">Ingreso Arriendos: $${rentRevenue.toLocaleString()}</p>
+          <p class="text-xs text-gray-400">Ingreso Ventas: $${saleRevenue.toLocaleString()}</p>
+          <p class="mt-2 font-bold">Total: $${total.toLocaleString()}</p>
+        `;
+
+        container.appendChild(div);
+      });
+
+      document.getElementById("total").innerText = "$" + totalGlobal.toLocaleString();
+    }
+
+    document.querySelectorAll("input, select").forEach(el => el.addEventListener("input", calcular));
+
+    calcular();
+  </script>
+
+</body>
+</html>
